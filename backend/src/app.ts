@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import { authRouters, type AuthOptions } from './modules/auth/auth.routes.js';
 import { businessRouter } from './modules/businesses/business.routes.js';
 import { loyaltyRouters } from './modules/loyalty/loyalty.routes.js';
+import {nfcRouters} from './modules/nfc/nfc.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp(checkDatabase: () => Promise<void>, authOptions?: AuthOptions) {
@@ -19,6 +20,9 @@ export function createApp(checkDatabase: () => Promise<void>, authOptions?: Auth
     app.use('/api/businesses',merchant);
     app.use('/api/businesses',businessRouter(authOptions.db,guards));
     app.use('/api/public',customer);
+    const nfc=nfcRouters(authOptions.db,guards,authOptions.secureCookies,authOptions.nfcKeys);
+    app.use('/api/businesses',nfc.merchant);
+    app.use('/api/public',nfc.customer);
   }
 
   app.use((_req, res) => {

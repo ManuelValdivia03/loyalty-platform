@@ -3,7 +3,7 @@ import { authStore, publicAccount, sessionMs, type AuthDb, type Account, type Me
 import { validateGoogleClaims, type GoogleOptions } from './google.js';
 import { hashPassword, verifyPassword, AuthBusyError } from './password.js';
 
-export interface AuthOptions { db: AuthDb; secureCookies: boolean; allowedOrigins: string[]; google?: GoogleOptions }
+export interface AuthOptions { db: AuthDb; secureCookies: boolean; allowedOrigins: string[]; google?: GoogleOptions; nfcKeys?: import('../nfc/sdm.js').TagKeyMap }
 type Context = { account?: Account; membership?: Membership };
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

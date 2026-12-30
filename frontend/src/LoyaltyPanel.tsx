@@ -1,9 +1,10 @@
+import NfcKit from './NfcKit';
 import {useState,useEffect,type FormEvent} from 'react';
 import {CopyLink,linkFor,QrImage,StampCard,type Program} from './LoyaltyCard';
 
 type Business={id:string;name:string;slug:string;role:'owner'|'employee';canOperate:boolean};
 type Customer={id:string;name:string;email:string;qrToken:string|null;stampCount:number|null};
-const defaultProgram:Program={name:'Tarjeta de sellos',requiredStamps:10,rewardDescription:'',expiryDays:null,primaryColor:'#285B46'};
+const defaultProgram:Program={name:'Tarjeta de sellos',requiredStamps:10,rewardDescription:'',expiryDays:null,primaryColor:'#285B46',stampsPerTap:1,minStampMinutes:60};
 async function api<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
   const res=await fetch('/api/businesses'+path,{method,cache:'no-store',credentials:'same-origin',signal,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
   const data=await res.json().catch(()=>null);if(!res.ok||!data)throw new Error(data?.error??'No se pudo completar la operación.');
@@ -15,7 +16,7 @@ export default function LoyaltyPanel({business,onBack}:{business:Business;onBack
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const [canOperate,setCanOperate]=useState(business.canOperate);
   const [error,setError]=useState(''),[message,setMessage]=useState('');
-  const [editing,setEditing]=useState(false),[tab,setTab]=useState<'program'|'customers'>('program');
+  const [editing,setEditing]=useState(false),[tab,setTab]=useState<'program'|'customers'|'nfc'>('program');
   const [customers,setCustomers]=useState<Customer[]>([]),[hasMore,setHasMore]=useState(false),[offset,setOffset]=useState(0);
   const [query,setQuery]=useState(''),[search,setSearch]=useState(''),[reload,setReload]=useState(0);
   const [customerName,setCustomerName]=useState(''),[customerEmail,setCustomerEmail]=useState('');
@@ -56,26 +57,26 @@ export default function LoyaltyPanel({business,onBack}:{business:Business;onBack
   return <section className="loyalty-panel">
     <button className="secondary" type="button" onClick={onBack}>← Mis establecimientos</button>
     <div className="loyalty-heading"><div><p className="eyebrow">Establecimiento</p><h1>{business.name}</h1></div><span className={'status '+(canOperate?'online':'offline')}>{canOperate?'Servicio vigente':'Sin vigencia'}</span></div>
-    <div className="loyalty-tabs"><button className={tab==='program'?'selected':''} onClick={()=>{setTab('program');setError('');setMessage('');}}>Programa de sellos</button><button className={tab==='customers'?'selected':''} onClick={()=>{setTab('customers');setError('');setMessage('');}}>Clientes</button></div>
+    <div className="loyalty-tabs"><button className={tab==='program'?'selected':''} onClick={()=>{setTab('program');setError('');setMessage('');}}>Programa de sellos</button>{business.role==='owner'&&<button className={tab==='nfc'?'selected':''} onClick={()=>setTab('nfc')}>Kit NFC</button>}<button className={tab==='customers'?'selected':''} onClick={()=>{setTab('customers');setError('');setMessage('');}}>Clientes</button></div>
     {error&&<p className="feedback error" role="alert">{error}</p>}{message&&<p className="feedback success" role="status">{message}</p>}
     {loading?<p role="status">Cargando programa…</p>:tab==='program'?<div className="loyalty-grid"><section className="auth-card">
       <h2>Programa de sellos</h2>
       {editing?<form onSubmit={save}>
         <label>Nombre<input value={draft.name} onChange={e=>patch('name',e.target.value)} required minLength={2} maxLength={100}/></label>
-        {program?.rulesLocked&&<p className="feedback success">Las condiciones de recompensa están protegidas porque ya hay tarjetas emitidas. Puedes editar el nombre y color.</p>}
+        {program?.rulesLocked&&<p className="feedback success">Las condiciones de recompensa están protegidas porque ya hay tarjetas emitidas. Puedes editar el nombre, color y reglas por visita.</p>}
         <label>Sellos para obtener recompensa<input type="number" min={1} max={30} value={draft.requiredStamps} disabled={!!program?.rulesLocked} onChange={e=>patch('requiredStamps',Number(e.target.value))} required/></label>
         <label>Recompensa<input value={draft.rewardDescription} onChange={e=>patch('rewardDescription',e.target.value)} required minLength={2} maxLength={250} disabled={!!program?.rulesLocked} placeholder="Ej. Un servicio gratis"/></label>
         <label>Caducidad de los sellos<select value={draft.expiryDays===null?'none':'days'} disabled={!!program?.rulesLocked} onChange={e=>patch('expiryDays',e.target.value==='none'?null:30)}><option value="none">Sin caducidad</option><option value="days">Configurar días</option></select></label>
         {draft.expiryDays!==null&&<label>Días de vigencia<input type="number" min={1} max={3650} value={draft.expiryDays} onChange={e=>patch('expiryDays',Number(e.target.value))} disabled={!!program?.rulesLocked} required/></label>}
-        <label>Color de tarjeta<input className="color-control" type="color" value={draft.primaryColor} onChange={e=>patch('primaryColor',e.target.value)}/></label>
+        <label>Sellos por toque<input type="number" min={1} max={draft.requiredStamps} value={draft.stampsPerTap} onChange={e=>patch('stampsPerTap',Number(e.target.value))} required/></label><label>Minutos mínimos entre visitas<input type="number" min={0} max={1440} value={draft.minStampMinutes} onChange={e=>patch('minStampMinutes',Number(e.target.value))} required/></label><label>Color de tarjeta<input className="color-control" type="color" value={draft.primaryColor} onChange={e=>patch('primaryColor',e.target.value)}/></label>
         <button disabled={busy}>{busy?'Guardando…':'Guardar programa'}</button>
         {program&&<button type="button" className="secondary edit-business" disabled={busy} onClick={()=>{setDraft(program);setEditing(false);}}>Cancelar</button>}
-      </form>:program?<><p className="form-intro">{program.name}</p><dl className="program-details"><dt>Meta</dt><dd>{program.requiredStamps} sellos</dd><dt>Recompensa</dt><dd>{program.rewardDescription}</dd><dt>Caducidad</dt><dd>{program.expiryDays===null?'Sin caducidad':program.expiryDays+' días'}</dd></dl>
+      </form>:program?<><p className="form-intro">{program.name}</p><dl className="program-details"><dt>Meta</dt><dd>{program.requiredStamps} sellos</dd><dt>Recompensa</dt><dd>{program.rewardDescription}</dd><dt>Por toque</dt><dd>{program.stampsPerTap} sello(s)</dd><dt>Intervalo</dt><dd>{program.minStampMinutes} min</dd><dt>Caducidad</dt><dd>{program.expiryDays===null?'Sin caducidad':program.expiryDays+' días'}</dd></dl>
         {business.role==='owner'&&canOperate&&<button onClick={()=>{setDraft(program);setEditing(true);}}>Editar programa</button>}
         {canOperate&&publicEnrollment&&<button className="secondary edit-business" onClick={()=>setShowJoin(p=>!p)}>{showJoin?'Ocultar QR':'Enlace y QR de inscripción'}</button>}
         {showJoin&&canOperate&&publicEnrollment&&<div className="join-share"><QrImage value={linkFor('join',business.slug)} label="Código QR de registro de clientes"/><CopyLink value={linkFor('join',business.slug)}/><a href={linkFor('join',business.slug)} target="_blank" rel="noreferrer">Abrir inscripción</a><p className="field-hint">En desarrollo el enlace solo funciona donde sea accesible el servidor local.</p></div>}
       </>:<p className="field-hint">Todavía no hay un programa activo. Se necesita propietario y suscripción vigente.</p>}
-    </section>{preview&&<section className="loyalty-preview"><h3>Vista previa de la tarjeta</h3><StampCard card={{...preview,requiredStamps:Math.max(1,Math.min(30,preview.requiredStamps||1))}}/></section>}</div>:
+    </section>{preview&&<section className="loyalty-preview"><h3>Vista previa de la tarjeta</h3><StampCard card={{...preview,requiredStamps:Math.max(1,Math.min(30,preview.requiredStamps||1))}}/></section>}</div>:tab==='nfc'?<NfcKit id={business.id} hasProgram={!!program}/>:
     <section className="auth-card"><h2>Clientes registrados</h2>
       {program&&canOperate&&<form onSubmit={register} className="business-form"><h3>Registrar cliente</h3><div className="business-fields"><label>Nombre<input value={customerName} onChange={e=>setCustomerName(e.target.value)} minLength={2} maxLength={100} required/></label><label>Correo electrónico<input type="email" value={customerEmail} onChange={e=>setCustomerEmail(e.target.value)} maxLength={254} required/></label></div><button type="submit" disabled={busy}>Crear tarjeta</button></form>}
       {!program&&<p className="field-hint">Configura el programa antes de registrar clientes.</p>}

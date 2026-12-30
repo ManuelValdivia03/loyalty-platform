@@ -4,7 +4,7 @@ import { env } from './config/env.js';
 
 import { googleOptions } from './modules/auth/google.js';
 
-const app = createApp(checkDatabase, {db:pool,secureCookies:env.production,allowedOrigins:env.allowedOrigins,google:env.googleClientId?googleOptions(env.googleClientId):undefined});
+const app = createApp(checkDatabase, {db:pool,secureCookies:env.production,allowedOrigins:env.allowedOrigins,nfcKeys:env.nfcKeys,google:env.googleClientId?googleOptions(env.googleClientId):undefined});
 const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`API escuchando en el puerto ${env.port}.`);
 });

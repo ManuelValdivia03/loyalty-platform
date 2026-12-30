@@ -72,7 +72,39 @@ test('fidelización: programa, emisión atómica, privacidad, aislamiento y susc
     const list=await call(path+'/customers','GET',employee.cookie);assert.equal((await list.json()).customers.length,2);
     const search=await call(path+'/customers?q=cliente','GET',owner.cookie);assert.equal((await search.json()).customers.length,1);
     const otherList=await call(path2+'/customers','GET',other.cookie);assert.equal((await otherList.json()).customers.length,1);
+    // Flujo NFC sin sesión de empleado: inscripción vinculada al navegador, lecturas únicas y canje.
+    const cookie=issued.headers.get('set-cookie')!.split(';')[0]!;
+    assert.match(cookie,/^loyalty_device=/);
+    assert.equal((await call(path+'/nfc/demo','POST',other.cookie,{})).status,404);
+    assert.equal((await call(path+'/nfc/demo','POST',owner.cookie,{})).status,200);
+    assert.equal((await call(path2+'/nfc/demo','POST',other.cookie,{})).status,200);
+    assert.equal((await call(path+'/program','PUT',owner.cookie,{...program,requiredStamps:7,stampsPerTap:3,minStampMinutes:0})).status,200);
+    async function read(k:string,p=path,who=owner.cookie){
+      const r=await call(p+'/nfc/demo/read','POST',who,{kind:k});assert.equal(r.status,200);return r.json();
+    }
+    async function tap(t:{tagId:string;token:string},device=cookie){
+      const r=await call('/public/nfc/'+t.tagId,'POST',device,{demo:t.token});assert.equal(r.status,200);return (await r.json()).result;
+    }
+    const first=await read('stamp');
+    assert.equal((await tap(first,'')).status,'not_linked');
+    assert.equal((await tap(await read('stamp',path2,other.cookie))).status,'not_linked');
+    assert.equal((await tap(await read('redeem'))).status,'not_ready');
+    assert.equal((await tap(first)).stampCount,3);
+    assert.equal((await tap(first)).status,'replayed');
+    assert.equal((await tap(await read('stamp'))).stampCount,6);
+    const full=await tap(await read('stamp'));assert.equal(full.stampCount,7);
+    assert.equal((await tap(await read('stamp'))).status,'reward_ready');
+    assert.equal((await (await call('/public/cards/'+token)).json()).card.stampCount,7);
+    const redemption=await read('redeem'),redeemed=await tap(redemption);
+    assert.equal(redeemed.status,'redeemed');assert.equal(redeemed.stampCount,0);assert.ok(redeemed.eventId);
+    assert.equal((await tap(redemption)).status,'replayed');
+    assert.equal((await tap(await read('redeem'))).status,'not_ready');
+    assert.deepEqual((await db.query<{quantity:number}>('SELECT quantity FROM stamp_transactions ORDER BY created_at,id')).rows.map(x=>x.quantity),[3,3,1,-7]);
+    assert.equal((await call(path+'/program','PUT',owner.cookie,{...program,requiredStamps:7,stampsPerTap:1,minStampMinutes:60})).status,200);
+    assert.equal((await tap(await read('stamp'))).status,'cooldown');
+    const pending=await read('stamp');
     await db.query("UPDATE subscriptions SET starts_at=now()-interval '8 days',ends_at=now()-interval '1 day' WHERE business_id=$1",[b.id]);
+    assert.equal((await tap(pending)).status,'unavailable');
     assert.equal((await call(join)).status,404);
     assert.equal((await call(path+'/customers','POST',owner.cookie,{name:'Otro',email:'nuevo@example.com'})).status,403);
     assert.equal((await call(path+'/program','PUT',owner.cookie,{...program,requiredStamps:7})).status,403);

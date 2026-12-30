@@ -1,3 +1,4 @@
+import {parseTagKeys} from '../modules/nfc/sdm.js';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 
@@ -26,4 +27,6 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || undefined;
 if (googleClientId && !/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) {
   throw new Error('GOOGLE_CLIENT_ID debe ser el ID de un cliente OAuth de Google.');
 }
-export const env = { port, databaseUrl, production, allowedOrigins, googleClientId };
+let nfcKeys;
+try{nfcKeys=parseTagKeys(process.env.NFC_TAG_KEYS);}catch{throw new Error('NFC_TAG_KEYS inválido: utiliza claves únicas y no predeterminadas.');}
+export const env = { port, databaseUrl, production, allowedOrigins, googleClientId,nfcKeys };

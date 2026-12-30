@@ -1,5 +1,7 @@
 import { Router,type RequestHandler,type Response } from 'express';
 import type { AuthDb,Account } from '../auth/auth.store.js';
+import {deviceToken,freshDevice,setDevice} from '../nfc/device.js';
+import {tokenHash} from '../auth/auth.store.js';
 import { businessStore } from '../businesses/business.store.js';
 import { loyaltyStore,programInput,customerInput } from './loyalty.store.js';
 
@@ -67,9 +69,11 @@ export function loyaltyRouters(db:AuthDb,guards:Guards,allowPublicEnrollment:boo
     if(!p){error(res,404,'Programa no disponible.');return;}
     const input=customerInput(req.body);
     if(!input||req.body?.consent!==true){error(res,400,'Ingresa nombre, correo y acepta el uso de estos datos para el programa.');return;}
-    const card=await store.register(p.businessId,input,null);
+    const device=deviceToken(req)??freshDevice();
+    const card=await store.register(p.businessId,input,null,tokenHash(device));
     // Nunca se devuelve una tarjeta existente. En producción se exigirá verificar el correo antes de emitir; el alta pública es local por ahora.
     if(!card){error(res,409,'No se pudo emitir una tarjeta nueva. Consulta al establecimiento.');return;}
+    setDevice(res,device,false);
     res.status(201).json({qrToken:card.qrToken});
   });
   customer.get('/cards/:token',async(req,res)=>{
@@ -77,7 +81,7 @@ export function loyaltyRouters(db:AuthDb,guards:Guards,allowPublicEnrollment:boo
     if(typeof token!=='string'||!uuid.test(token)){error(res,404,'Tarjeta no encontrada.');return;}
     const card=await store.publicCard(token);
     if(!card){error(res,404,'Tarjeta no encontrada.');return;}
-    res.json({card});
+    res.json({card,demoPairing:allowPublicEnrollment});
   });
   return {merchant,customer};
 }

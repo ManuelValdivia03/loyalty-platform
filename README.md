@@ -111,3 +111,7 @@ No utilices información real de clientes. No subas archivos .env, certificados 
 5. Integrar Google Wallet y Apple Wallet, probar y desplegar.
 
 La carpeta `docs/` contiene decisiones. Para producción faltan verificación de correo para cuentas tradicionales, recuperación de contraseña, límites distribuidos, administración segura de cuentas, respaldo, TLS, manejo de secretos y pruebas funcionales completas. Las futuras rutas comerciales deberán aplicar los controles de pertenencia y rol en el servidor. No usar esta versión con datos de clientes reales.
+
+### Kit NFC · fase 3.5
+
+Prueba local de inscripción, sellado, canje y reinicio, sin POS. Consulta [la guía NFC](docs/nfc.md) para probar el flujo y conocer los requisitos pendientes de hardware y Wallet.

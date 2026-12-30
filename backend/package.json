@@ -7,8 +7,9 @@
     "dev": "node --import tsx --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "node --import tsx --test src/modules/health/health.test.ts src/config/schema.test.ts src/modules/auth/auth.test.ts src/modules/auth/google.test.ts src/modules/businesses/business.test.ts src/modules/loyalty/loyalty.test.ts",
-    "db:migrate": "node --import tsx src/config/migrate.ts"
+    "test": "node --import tsx --test src/modules/health/health.test.ts src/config/schema.test.ts src/modules/auth/auth.test.ts src/modules/auth/google.test.ts src/modules/businesses/business.test.ts src/modules/loyalty/loyalty.test.ts src/modules/nfc/sdm.test.ts",
+    "db:migrate": "node --import tsx src/config/migrate.ts",
+    "nfc:provision": "node --import tsx src/modules/nfc/provision.ts"
   },
   "dependencies": {
     "dotenv": "^16.6.0",
