@@ -11,7 +11,7 @@
 - Cobro manual, no se procesan pagos en esta versión.
 
 ## Etapa actual
-Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comerciantes y control base de acceso por establecimiento. No hay funciones de fidelización, emisión de pases ni administración de establecimientos todavía.
+Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comerciantes y control base de acceso por establecimiento. Hay registro y edición de establecimientos y activación inicial de prueba. No hay funciones de fidelización, emisión de pases ni cobro todavía.
 
 ## Decisiones técnicas propuestas
 - Monolito modular, API REST, una base de datos compartida.
@@ -24,3 +24,5 @@ Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comercia
 
 - Google Identity Services como acceso principal opcional; contraseña tradicional como alternativa. Las cuentas nuevas de Google no requieren una contraseña local. Identificador estable `sub`, verificación de tokens en servidor y desafíos de un solo uso. Vinculación explícita de cuenta local con Google solo para el mismo correo Gmail/Workspace validado. No se asignan permisos de negocio durante la autenticación.
 - El producto sigue sin verificar correos de cuentas tradicionales; se completará ese flujo antes de puesta en producción.
+
+- Fase 3.3: nombre, giro y ciudad/localidad por negocio (Coatepec como valor inicial editable). Un comerciante puede registrar varios establecimientos; adquiere rol owner en los suyos. Slug único y permanente. Alta idempotente y atómica con prueba de exactamente 168 horas, $299 MXN/mes posteriores, sin pago automático. Se calcula vigencia con la hora de la base. El registro aún no previene altas de un mismo negocio bajo nombres distintos; antes del lanzamiento se requiere control comercial de abuso.

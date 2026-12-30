@@ -170,5 +170,5 @@ export function authRouters(options: AuthOptions) {
   permissions.get('/:businessId/owner-access',requireSession,requireMembership(['owner']),(_req,res:Response<unknown,Context>) => {
     res.json({membership:res.locals.membership});
   });
-  return {auth,permissions};
+  return {auth,permissions,guards:{requireSession,safeWrite,noCache,createLimit:throttle(10)}};
 }

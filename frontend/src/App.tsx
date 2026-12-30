@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Diagnostics from './Diagnostics';
 import GoogleButton from './GoogleButton';
+import BusinessPanel from './BusinessPanel';
 
 type Membership = { business_id:string; name:string; role:'owner'|'employee'; status:'pending'|'active' };
 type Session = { user:{id:string;name:string;email:string;isPlatformAdmin:boolean;googleLinked:boolean;emailVerified:boolean}; businesses:Membership[] };
@@ -73,10 +74,7 @@ export default function App() {
       <section className="content dashboard">
         <div className="dashboard-top"><div><p className="eyebrow">Mi cuenta</p><h1>Hola, {session.user.name}</h1><p className="intro">{session.user.email}</p></div><button className="secondary logout" disabled={busy} onClick={()=>void logout()}>{busy?'Cerrando…':'Cerrar sesión'}</button></div>
         {error && <p className="feedback error" role="alert">{error}</p>}
-        <section className="auth-card"><h2>Mis establecimientos</h2>
-          {session.businesses.length ? <div className="business-list">{session.businesses.map(b=><div className="service" key={b.business_id}><div><h3>{b.name}</h3><p>{b.role==='owner'?'Propietario':'Empleado'}</p></div><span className={'status '+(b.status==='active'?'online':'checking')}>{b.status==='active'?'Activo':'Pendiente'}</span></div>)}</div>
-          : <div className="empty"><strong>No tienes establecimientos registrados</strong><p>En la siguiente etapa podrás crear y configurar tu establecimiento.</p></div>}
-        </section>
+        <BusinessPanel key={session.user.id} onUnauthorized={()=>{setSession(null);setMode('login');setError('Tu sesión venció. Inicia sesión nuevamente.');}}/>
         <section className="auth-card account-security"><h2>Seguridad de mi cuenta</h2>
           <p className="field-hint">{session.user.emailVerified?'Correo verificado':'Correo pendiente de verificación'}</p>
           {session.user.googleLinked?<p className="google-linked">Google vinculado</p>:<GoogleButton<Session> link onSuccess={acceptGoogle} onBusy={setBusy}/>}

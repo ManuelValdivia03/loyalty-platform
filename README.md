@@ -1,6 +1,6 @@
-# Loyalty Platform — Fase 3.2: autenticación y Google
+# Loyalty Platform — Fase 3.3: establecimientos
 
-Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación y permisos básicos; todavía no es un producto comercial ni emisor de tarjetas.
+Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación, permisos y registro de establecimientos; todavía no es un producto comercial ni emisor de tarjetas.
 
 ## Requisitos
 
@@ -29,7 +29,7 @@ docker compose ps
 npm run db:migrate
 ```
 
-Las migraciones crean las diez tablas iniciales, las sesiones y los desafíos desechables de Google; se registra cada migración aplicada. No borres el volumen de datos para reiniciar un proyecto con información real.
+Las migraciones crean las diez tablas iniciales, las sesiones y los desafíos desechables de Google, y agregan perfiles de establecimientos; se registra cada migración aplicada. No borres el volumen de datos para reiniciar un proyecto con información real.
 
 ## 3. Iniciar
 
@@ -87,6 +87,7 @@ Prueba de aceptación:
 3. Inicia sesión. Aparece tu cuenta y la sección de establecimientos (vacía hasta la fase 3.3).
 4. Recarga la página. La sesión debe mantenerse.
 5. Cierra sesión y comprueba que vuelve al formulario.
+6. Vuelve a iniciar sesión, selecciona «Nuevo establecimiento», registra nombre, giro y ciudad. Comprueba que la prueba está activa por siete días, con precio posterior de $299 MXN/mes; edita datos y recarga para verificar persistencia.
 6. Comprueba las rutas de salud desde «Estado del sistema».
 
 No utilices información real de clientes. No subas archivos .env, certificados ni claves.
@@ -94,7 +95,7 @@ No utilices información real de clientes. No subas archivos .env, certificados 
 ## Alcance y próximos pasos
 
 1. Autenticación y permisos multiempresa básicos (implementados en desarrollo).
-2. Administración de establecimientos y prueba de 7 días.
+2. Registro y edición de establecimientos y prueba de 7 días (implementados en desarrollo; renovación manual pendiente).
 3. Clientes, programas de fidelidad, tarjetas y emisión de códigos.
 4. Asignación de sellos y canje en transacciones atómicas; historial y caducidad.
 5. Integrar Google Wallet y Apple Wallet, probar y desplegar.

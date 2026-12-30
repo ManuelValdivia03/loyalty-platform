@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { authRouters, type AuthOptions } from './modules/auth/auth.routes.js';
+import { businessRouter } from './modules/businesses/business.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp(checkDatabase: () => Promise<void>, authOptions?: AuthOptions) {
@@ -10,9 +11,10 @@ export function createApp(checkDatabase: () => Promise<void>, authOptions?: Auth
   app.use(express.json({ limit: '32kb' }));
   app.use('/api/health', healthRouter(checkDatabase));
   if (authOptions) {
-    const {auth,permissions} = authRouters(authOptions);
+    const {auth,permissions,guards} = authRouters(authOptions);
     app.use('/api/auth',auth);
     app.use('/api/businesses',permissions);
+    app.use('/api/businesses',businessRouter(authOptions.db,guards));
   }
 
   app.use((_req, res) => {
