@@ -8,7 +8,7 @@ import { tokenHash } from './auth.store.js';
 
 test('autenticación con PostgreSQL embebido: sesión, aislamiento, roles y revocación', async () => {
   const db = new PGlite();
-  for (const file of ['001_initial.sql','002_auth_sessions.sql']) {
+  for (const file of ['001_initial.sql','002_auth_sessions.sql','003_google_identity.sql']) {
     await db.exec(await readFile(new URL('../../../../database/migrations/'+file,import.meta.url),'utf8'));
   }
   const server = createApp(async()=>{}, { db,secureCookies:false,allowedOrigins:['http://localhost:5173'] }).listen(0,'127.0.0.1');

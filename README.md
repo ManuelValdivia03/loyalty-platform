@@ -1,4 +1,4 @@
-# Loyalty Platform — Fase 3.2: autenticación
+# Loyalty Platform — Fase 3.2: autenticación y Google
 
 Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación y permisos básicos; todavía no es un producto comercial ni emisor de tarjetas.
 
@@ -29,7 +29,7 @@ docker compose ps
 npm run db:migrate
 ```
 
-Las migraciones crean las diez tablas iniciales y la tabla de sesiones; se registra cada migración aplicada. No borres el volumen de datos para reiniciar un proyecto con información real.
+Las migraciones crean las diez tablas iniciales, las sesiones y los desafíos desechables de Google; se registra cada migración aplicada. No borres el volumen de datos para reiniciar un proyecto con información real.
 
 ## 3. Iniciar
 
@@ -50,7 +50,25 @@ npm test
 npm run build
 ```
 
-Los tests HTTP de salud usan un comprobador de conexión simulado para validar estados 200/503, ausencia de errores privados y rutas 404. La prueba del esquema usa PGlite, un motor PostgreSQL embebido, para comprobar las tablas y restricciones. La prueba de autenticación también usa PGlite y realiza solicitudes HTTP reales. Las pruebas de conexión con PostgreSQL por TCP deberán completarse tras arrancar Docker.
+Los tests HTTP de salud usan un comprobador de conexión simulado para validar estados 200/503, ausencia de errores privados y rutas 404. La prueba del esquema usa PGlite, un motor PostgreSQL embebido, para comprobar las tablas y restricciones. Las pruebas de autenticación también usan PGlite y realizan solicitudes HTTP reales. Las de acceso con Google sustituyen la verificación externa por un verificador de prueba para probar identidad, nonce, vinculación y rechazo de accesos no válidos. Falta la prueba de Google real con un OAuth Client ID configurado. Las pruebas de conexión con PostgreSQL por TCP deberán completarse tras arrancar Docker.
+
+## Acceso con Google (opcional)
+
+1. En [Google Auth Platform](https://console.cloud.google.com/auth/overview) crea o selecciona un proyecto de desarrollo.
+2. Configura la marca (nombre provisional Loyalty Platform, correo de soporte) y audiencia **Externa**. Agrega tu cuenta de pruebas si Google lo solicita.
+3. En **Clientes** crea un cliente OAuth de tipo **Aplicación web**. Añade como orígenes JavaScript autorizados `http://localhost` y `http://localhost:5173`. No hace falta configurar URI de redirección para el botón emergente.
+4. Copia únicamente el identificador (termina en `.apps.googleusercontent.com`) a tu archivo raíz `.env`:
+
+   ```dotenv
+   GOOGLE_CLIENT_ID=TU_CLIENT_ID.apps.googleusercontent.com
+   ```
+
+   No se necesita el client secret. No subas credenciales a GitHub.
+5. Ejecuta `npm ci`, `npm run db:migrate` y `npm run dev`. Abre http://localhost:5173.
+
+Si no se configura el ID, la plataforma funciona con contraseña. Una cuenta nueva que usa Google no necesita contraseña local. Si ya tienes una cuenta con ese correo, inicia sesión con contraseña y elige «Vincular Google». No se vincula automáticamente por correo. Por ahora se aceptan únicamente cuentas Gmail o Google Workspace verificadas, porque Google es autoridad de esos correos.
+
+Documentación oficial: [Configuración](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [Verificar tokens](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 
 ## 5. Actualizar desde GitHub
 
@@ -81,4 +99,4 @@ No utilices información real de clientes. No subas archivos .env, certificados 
 4. Asignación de sellos y canje en transacciones atómicas; historial y caducidad.
 5. Integrar Google Wallet y Apple Wallet, probar y desplegar.
 
-La carpeta `docs/` contiene decisiones. Para producción faltan verificación de correo, recuperación de contraseña, límites distribuidos, administración segura de cuentas, respaldo, TLS, manejo de secretos y pruebas funcionales completas. Las futuras rutas comerciales deberán aplicar los controles de pertenencia y rol en el servidor. No usar esta versión con datos de clientes reales.
+La carpeta `docs/` contiene decisiones. Para producción faltan verificación de correo para cuentas tradicionales, recuperación de contraseña, límites distribuidos, administración segura de cuentas, respaldo, TLS, manejo de secretos y pruebas funcionales completas. Las futuras rutas comerciales deberán aplicar los controles de pertenencia y rol en el servidor. No usar esta versión con datos de clientes reales.

@@ -1,17 +1,21 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { authStore, publicAccount, sessionMs, type AuthDb, type Account, type Membership } from './auth.store.js';
+import { validateGoogleClaims, type GoogleOptions } from './google.js';
 import { hashPassword, verifyPassword, AuthBusyError } from './password.js';
 
-export interface AuthOptions { db: AuthDb; secureCookies: boolean; allowedOrigins: string[] }
+export interface AuthOptions { db: AuthDb; secureCookies: boolean; allowedOrigins: string[]; google?: GoogleOptions }
 type Context = { account?: Account; membership?: Membership };
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const error = (res: Response, status: number, message: string) => res.status(status).json({error: message});
-function tokenFrom(req: Request) {
+function cookieFrom(req:Request,name:string) {
+  const prefix=name+'=';
   const parts = (req.headers.cookie ?? '').split(';').map(x=>x.trim());
-  const matches = parts.filter(x=>x.startsWith('loyalty_session='));
-  return matches.length === 1 ? matches[0]!.slice('loyalty_session='.length) : '';
+  const matches = parts.filter(x=>x.startsWith(prefix));
+  return matches.length === 1 ? matches[0]!.slice(prefix.length) : '';
 }
+
+const tokenFrom=(req:Request)=>cookieFrom(req,'loyalty_session');
 
 // Límite local por IP, con memoria acotada. No sustituye límites distribuidos en producción.
 function throttle(max: number) {
@@ -73,7 +77,61 @@ export function authRouters(options: AuthOptions) {
     };
   }
 
+  async function startSession(req:Request,res:Response,account:Account) {
+    await store.revoke(tokenFrom(req));
+    const token=await store.createSession(account.id);
+    res.cookie('loyalty_session',token,{...cookie,maxAge:sessionMs});
+    res.json({user:publicAccount(account),businesses:await store.memberships(account.id)});
+  }
+  const challengeCookie={...cookie,path:'/api/auth/google'};
+  const googleCookie=(req:Request)=>cookieFrom(req,'loyalty_google_challenge');
+  function googleEnabled(_req:Request,res:Response,next:NextFunction) {
+    if (!options.google) {error(res,503,'Acceso con Google no configurado.');return;}
+    next();
+  }
+  async function beginGoogle(req:Request,res:Response,sessionToken:string|null) {
+    const challenge=await store.googleChallenge(sessionToken,googleCookie(req));
+    res.cookie('loyalty_google_challenge',challenge.token,{...challengeCookie,maxAge:10*60*1000});
+    res.json({nonce:challenge.nonce});
+  }
+  async function readGoogle(req:Request,res:Response,sessionToken:string|null) {
+    const credential=req.body?.credential;
+    if(typeof credential!=='string'||credential.length>8192||credential.length<20) {
+      error(res,400,'Credencial de Google inválida.');return null;
+    }
+    let identity;
+    try {identity=validateGoogleClaims(await options.google!.verify(credential));}
+    catch {error(res,401,'No fue posible verificar la cuenta de Google.');return null;}
+    if(!identity) {error(res,401,'Se requiere una cuenta Gmail o Google Workspace verificada.');return null;}
+    if(!await store.consumeGoogleChallenge(googleCookie(req),identity.nonce,sessionToken)) {
+      error(res,401,'La solicitud de Google venció o ya se utilizó.');return null;
+    }
+    res.clearCookie('loyalty_google_challenge',challengeCookie);
+    return identity;
+  }
+
   auth.use(noCache);
+  auth.get('/google/config',(_req,res)=>res.json({clientId:options.google?.clientId??null}));
+  auth.post('/google/challenge',safeWrite,googleEnabled,throttle(25),async(req,res)=>beginGoogle(req,res,null));
+  auth.post('/google/login',safeWrite,googleEnabled,throttle(15),async(req,res)=>{
+    const identity=await readGoogle(req,res,null);
+    if(!identity)return;
+    const account=await store.googleAccount(identity);
+    if(!account) {error(res,409,'Si ya tienes una cuenta con ese correo, inicia sesión con contraseña y vincula Google desde tu cuenta.');return;}
+    if(!account.is_active||account.email!==identity.email) {
+      error(res,403,'No se puede acceder con esta identidad. Contacta con soporte.');return;
+    }
+    await startSession(req,res,account);
+  });
+  auth.post('/google/link/challenge',safeWrite,googleEnabled,requireSession,throttle(15),
+    async(req,res)=>beginGoogle(req,res,tokenFrom(req)));
+  auth.post('/google/link',safeWrite,googleEnabled,requireSession,throttle(15),async(req,res:Response<unknown,Context>)=>{
+    const identity=await readGoogle(req,res,tokenFrom(req));
+    if(!identity)return;
+    const account=await store.linkGoogle(res.locals.account!.id,identity);
+    if(!account) {error(res,409,'Vincula una cuenta de Google verificada con el mismo correo de tu cuenta.');return;}
+    await startSession(req,res,account);
+  });
   auth.post('/register',safeWrite,throttle(10),async (req,res) => {
     const input = form(req);
     if (!input || input.name.length < 2 || input.name.length > 100) { error(res,400,'Revisa el nombre, correo y contraseña (12 a 128 caracteres).'); return; }
@@ -86,12 +144,9 @@ export function authRouters(options: AuthOptions) {
     const input = form(req);
     if (!input) { error(res,400,'Revisa los datos de acceso.'); return; }
     const credentials = await store.credentials(input.email);
-    const matches = await verifyPassword(input.password,credentials?.password_hash);
+    const matches = await verifyPassword(input.password,credentials?.password_hash??undefined);
     if (!matches || !credentials?.is_active) { error(res,401,'Correo o contraseña incorrectos.'); return; }
-    await store.revoke(tokenFrom(req));
-    const token = await store.createSession(credentials.id);
-    res.cookie('loyalty_session',token,{...cookie,maxAge:sessionMs});
-    res.json({user:publicAccount(credentials),businesses:await store.memberships(credentials.id)});
+    await startSession(req,res,credentials);
   });
   auth.get('/me',requireSession,async (_req,res:Response<unknown,Context>) => {
     const account = res.locals.account!;

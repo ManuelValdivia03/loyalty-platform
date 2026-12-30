@@ -7,12 +7,13 @@
     "dev": "node --import tsx --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "node --import tsx --test src/modules/health/health.test.ts src/config/schema.test.ts src/modules/auth/auth.test.ts",
+    "test": "node --import tsx --test src/modules/health/health.test.ts src/config/schema.test.ts src/modules/auth/auth.test.ts src/modules/auth/google.test.ts",
     "db:migrate": "node --import tsx src/config/migrate.ts"
   },
   "dependencies": {
     "dotenv": "^16.6.0",
     "express": "^5.1.0",
+    "google-auth-library": "^11.4.1",
     "helmet": "^8.1.0",
     "pg": "^8.16.0"
   },

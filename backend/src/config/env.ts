@@ -22,4 +22,8 @@ if (configuredOrigin && new URL(configuredOrigin).origin !== configuredOrigin) {
   throw new Error('APP_ORIGIN debe ser un origen sin ruta ni barra final.');
 }
 const allowedOrigins = configuredOrigin ? [configuredOrigin] : ['http://localhost:5173','http://127.0.0.1:5173'];
-export const env = { port, databaseUrl, production, allowedOrigins };
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() || undefined;
+if (googleClientId && !/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) {
+  throw new Error('GOOGLE_CLIENT_ID debe ser el ID de un cliente OAuth de Google.');
+}
+export const env = { port, databaseUrl, production, allowedOrigins, googleClientId };

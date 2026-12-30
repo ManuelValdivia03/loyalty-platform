@@ -21,3 +21,6 @@ Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comercia
 - Autenticación de comerciantes con contraseñas de al menos 12 caracteres, scrypt, sesiones opacas de 12 horas y autorización servidor por pertenencia y rol. No se autoasignan roles privilegiados. La verificación de correo, recuperación de contraseña, límites distribuidos, expiración de sellos e idempotencia efectiva quedan pendientes antes de manejar datos reales.
 - La membresía de Apple y la aprobación de Google se gestionarán cuando proceda.
 - La semántica exacta de caducidad, cambios de programa y recuperación de tarjeta se definirá antes de desarrollar sellos.
+
+- Google Identity Services como acceso principal opcional; contraseña tradicional como alternativa. Las cuentas nuevas de Google no requieren una contraseña local. Identificador estable `sub`, verificación de tokens en servidor y desafíos de un solo uso. Vinculación explícita de cuenta local con Google solo para el mismo correo Gmail/Workspace validado. No se asignan permisos de negocio durante la autenticación.
+- El producto sigue sin verificar correos de cuentas tradicionales; se completará ese flujo antes de puesta en producción.

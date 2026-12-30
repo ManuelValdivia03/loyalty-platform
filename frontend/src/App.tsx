@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Diagnostics from './Diagnostics';
+import GoogleButton from './GoogleButton';
 
 type Membership = { business_id:string; name:string; role:'owner'|'employee'; status:'pending'|'active' };
-type Session = { user:{id:string;name:string;email:string;isPlatformAdmin:boolean}; businesses:Membership[] };
+type Session = { user:{id:string;name:string;email:string;isPlatformAdmin:boolean;googleLinked:boolean;emailVerified:boolean}; businesses:Membership[] };
 type Mode = 'login' | 'register';
 
 class ApiError extends Error {
@@ -62,6 +63,7 @@ export default function App() {
     catch {setError('No fue posible cerrar sesión. Intenta de nuevo.');}
     finally {setBusy(false);}
   }
+  function acceptGoogle(value:Session) {setPassword('');setError('');setMessage('');setSession(value);}
   function switchMode() {setMode(mode==='login'?'register':'login');setPassword('');setMessage('');setError('');}
 
   if(diagnostics) return <><div className="diagnostics-back"><button className="secondary" onClick={()=>setDiagnostics(false)}>Volver a mi cuenta</button></div><Diagnostics/></>;
@@ -75,12 +77,17 @@ export default function App() {
           {session.businesses.length ? <div className="business-list">{session.businesses.map(b=><div className="service" key={b.business_id}><div><h3>{b.name}</h3><p>{b.role==='owner'?'Propietario':'Empleado'}</p></div><span className={'status '+(b.status==='active'?'online':'checking')}>{b.status==='active'?'Activo':'Pendiente'}</span></div>)}</div>
           : <div className="empty"><strong>No tienes establecimientos registrados</strong><p>En la siguiente etapa podrás crear y configurar tu establecimiento.</p></div>}
         </section>
+        <section className="auth-card account-security"><h2>Seguridad de mi cuenta</h2>
+          <p className="field-hint">{session.user.emailVerified?'Correo verificado':'Correo pendiente de verificación'}</p>
+          {session.user.googleLinked?<p className="google-linked">Google vinculado</p>:<GoogleButton<Session> link onSuccess={acceptGoogle} onBusy={setBusy}/>}
+        </section>
       </section> :
       <section className="auth-layout">
         <div className="auth-intro"><p className="eyebrow">Fidelización digital</p><h1>Haz que tus clientes vuelvan.</h1><p className="intro">Gestiona la fidelidad de tus clientes desde un solo lugar.</p><div className="stamp-example" aria-hidden="true"><div className="stamp-card-title"><span>Tarjeta de sellos</span><span>3 / 6</span></div><div className="stamp-row">{[0,1,2,3,4,5].map(i=><span key={i} className={i<3?'filled':''}>{i<3?'✓':'•'}</span>)}</div><div className="stamp-caption">Vista ilustrativa de una tarjeta</div></div></div>
         <div className="auth-card">
           <h2>{mode==='login'?'Iniciar sesión':'Crear cuenta'}</h2>
           <p className="form-intro">{mode==='login'?'Accede a tu cuenta de comerciante.':'Registra tu cuenta de comerciante.'}</p>
+          <GoogleButton<Session> onSuccess={acceptGoogle} onBusy={setBusy}/>
           <form onSubmit={submit}>
             {mode==='register' && <label htmlFor="name">Nombre<input id="name" name="name" autoComplete="name" minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)} required /></label>}
             <label htmlFor="email">Correo electrónico<input id="email" name="email" type="email" autoComplete="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} required /></label>
