@@ -11,7 +11,7 @@
 - Cobro manual, no se procesan pagos en esta versión.
 
 ## Etapa actual
-Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comerciantes y control base de acceso por establecimiento. Hay registro y edición de establecimientos y activación inicial de prueba. No hay funciones de fidelización, emisión de pases ni cobro todavía.
+Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comerciantes y control base de acceso por establecimiento. Hay registro y edición de establecimientos y activación inicial de prueba. Hay programa de fidelización, clientes y tarjetas web. Todavía no hay sellos operativos, pases Wallet ni cobro.
 
 ## Decisiones técnicas propuestas
 - Monolito modular, API REST, una base de datos compartida.
@@ -26,3 +26,5 @@ Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comercia
 - El producto sigue sin verificar correos de cuentas tradicionales; se completará ese flujo antes de puesta en producción.
 
 - Fase 3.3: nombre, giro y ciudad/localidad por negocio (Coatepec como valor inicial editable). Un comerciante puede registrar varios establecimientos; adquiere rol owner en los suyos. Slug único y permanente. Alta idempotente y atómica con prueba de exactamente 168 horas, $299 MXN/mes posteriores, sin pago automático. Se calcula vigencia con la hora de la base. El registro aún no previene altas de un mismo negocio bajo nombres distintos; antes del lanzamiento se requiere control comercial de abuso.
+
+- Fase 3.4: un programa activo por establecimiento, meta de 1–30 sellos y caducidad opcional de 1–3650 días. Meta, recompensa y caducidad no cambian después de emitir una tarjeta; nombre y color editables. Cliente por establecimiento con un correo único. Emisión atómica y QR de consulta sin nombre ni correo. El registro público es solo de desarrollo hasta verificar correo, permitir recuperación segura y completar privacidad. Alta asistida por usuario con permiso y vigencia. El QR no autoriza operaciones.

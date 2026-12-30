@@ -1,6 +1,6 @@
-# Loyalty Platform — Fase 3.3: establecimientos
+# Loyalty Platform — Fase 3.4: programas y tarjetas digitales
 
-Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación, permisos y registro de establecimientos; todavía no es un producto comercial ni emisor de tarjetas.
+Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación, permisos, registro de establecimientos y tarjetas web; todavía no es un producto comercial ni emisor de tarjetas.
 
 ## Requisitos
 
@@ -90,13 +90,23 @@ Prueba de aceptación:
 6. Vuelve a iniciar sesión, selecciona «Nuevo establecimiento», registra nombre, giro y ciudad. Comprueba que la prueba está activa por siete días, con precio posterior de $299 MXN/mes; edita datos y recarga para verificar persistencia.
 6. Comprueba las rutas de salud desde «Estado del sistema».
 
+### Probar la fidelización
+
+1. En tu establecimiento elige «Gestionar fidelización» y crea el programa con meta, recompensa, caducidad opcional y color.
+2. En «Clientes» registra un nombre y correo ficticios. Abre la tarjeta y verifica que muestra cero sellos y el QR.
+3. En «Programa de sellos» copia el enlace de inscripción o abre su QR. Prueba con otro correo ficticio. Un correo repetido no emite una tarjeta nueva ni devuelve el enlace anterior.
+4. La meta, recompensa y caducidad quedan protegidas al emitir tarjetas. Los cambios de nombre y color se permiten.
+5. El enlace de localhost solo es accesible desde el propio equipo. En producción el registro público se desactiva hasta completar verificación de correo, recuperación y protección de datos.
+
+La asignación y canje de sellos, expiración efectiva del ciclo y Apple/Google Wallet se desarrollarán después.
+
 No utilices información real de clientes. No subas archivos .env, certificados ni claves.
 
 ## Alcance y próximos pasos
 
 1. Autenticación y permisos multiempresa básicos (implementados en desarrollo).
 2. Registro y edición de establecimientos y prueba de 7 días (implementados en desarrollo; renovación manual pendiente).
-3. Clientes, programas de fidelidad, tarjetas y emisión de códigos.
+3. Clientes, programas de fidelidad, tarjetas web y QR (implementados en desarrollo).
 4. Asignación de sellos y canje en transacciones atómicas; historial y caducidad.
 5. Integrar Google Wallet y Apple Wallet, probar y desplegar.
 

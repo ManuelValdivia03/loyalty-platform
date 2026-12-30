@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
 import { authRouters, type AuthOptions } from './modules/auth/auth.routes.js';
 import { businessRouter } from './modules/businesses/business.routes.js';
+import { loyaltyRouters } from './modules/loyalty/loyalty.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 export function createApp(checkDatabase: () => Promise<void>, authOptions?: AuthOptions) {
@@ -14,7 +15,10 @@ export function createApp(checkDatabase: () => Promise<void>, authOptions?: Auth
     const {auth,permissions,guards} = authRouters(authOptions);
     app.use('/api/auth',auth);
     app.use('/api/businesses',permissions);
+    const {merchant,customer}=loyaltyRouters(authOptions.db,guards,!authOptions.secureCookies);
+    app.use('/api/businesses',merchant);
     app.use('/api/businesses',businessRouter(authOptions.db,guards));
+    app.use('/api/public',customer);
   }
 
   app.use((_req, res) => {

@@ -1,3 +1,4 @@
+import LoyaltyPanel from './LoyaltyPanel';
 import { useEffect,useRef,useState,type FormEvent } from 'react';
 
 const categories={cafe:'Cafetería',barbershop:'Barbería',beauty:'Salón de belleza o uñas',clinic:'Clínica',other:'Otro'} as const;
@@ -35,6 +36,7 @@ function subscriptionLabel(b:Business){
 export default function BusinessPanel({onUnauthorized}:{onUnauthorized:()=>void}){
   const [businesses,setBusinesses]=useState<Business[]>([]);
   const [loading,setLoading]=useState(true);
+  const [selected,setSelected]=useState<Business|null>(null);
   const [editor,setEditor]=useState<Editor|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -77,6 +79,7 @@ export default function BusinessPanel({onUnauthorized}:{onUnauthorized:()=>void}
       setEditor(null);
     }catch(e){handleError(e);}finally{setBusy(false);}
   }
+  if(selected)return <LoyaltyPanel key={selected.id} business={selected} onBack={()=>{setSelected(null);setRetry(x=>x+1);}}/>;
   return <section className="auth-card businesses-panel">
     <div className="panel-heading"><div><h2>Mis establecimientos</h2><p className="field-hint">Administra tus negocios y consulta sus suscripciones.</p></div>
       {!editor&&!loading&&<button type="button" className="compact" onClick={create}>+ Nuevo establecimiento</button>}</div>
@@ -107,6 +110,7 @@ export default function BusinessPanel({onUnauthorized}:{onUnauthorized:()=>void}
             {sub.status==='trial'&&<div className="trial-progress" role="progressbar" aria-label="Días restantes de prueba" aria-valuemin={0} aria-valuemax={7} aria-valuenow={Math.min(7,sub.remainingDays)}><span style={{width:Math.min(100,sub.remainingDays/7*100)+'%'}}/></div>}
             {b.role==='owner'&&<p className="plan-price">{money(sub.priceCents)} MXN / mes</p>}
           </div>}
+          {b.status!=='suspended'&&<button type="button" className="compact manage-business" disabled={Boolean(editor)} onClick={()=>setSelected(b)}>Gestionar fidelización</button>}
           {b.role==='owner'&&b.status!=='suspended'&&<button type="button" className="secondary edit-business" disabled={busy||Boolean(editor)} onClick={()=>edit(b)}>Editar datos</button>}
         </article>;
       })}</div>
