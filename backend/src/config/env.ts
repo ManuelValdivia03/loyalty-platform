@@ -13,4 +13,13 @@ if (!databaseUrl) {
   throw new Error('Falta DATABASE_URL. Copia .env.example a .env y revisa la configuración.');
 }
 
-export const env = { port, databaseUrl };
+const production = process.env.NODE_ENV === 'production';
+const configuredOrigin = process.env.APP_ORIGIN;
+if (production && (!configuredOrigin || !configuredOrigin.startsWith('https://'))) {
+  throw new Error('En producción APP_ORIGIN debe ser un origen HTTPS.');
+}
+if (configuredOrigin && new URL(configuredOrigin).origin !== configuredOrigin) {
+  throw new Error('APP_ORIGIN debe ser un origen sin ruta ni barra final.');
+}
+const allowedOrigins = configuredOrigin ? [configuredOrigin] : ['http://localhost:5173','http://127.0.0.1:5173'];
+export const env = { port, databaseUrl, production, allowedOrigins };

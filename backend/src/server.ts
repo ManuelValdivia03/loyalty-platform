@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { checkDatabase, pool } from './config/db.js';
 import { env } from './config/env.js';
 
-const app = createApp(checkDatabase);
+const app = createApp(checkDatabase, {db:pool,secureCookies:env.production,allowedOrigins:env.allowedOrigins});
 const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`API escuchando en el puerto ${env.port}.`);
 });

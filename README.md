@@ -1,6 +1,6 @@
-# Loyalty Platform — Fase de configuración
+# Loyalty Platform — Fase 3.2: autenticación
 
-Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Este es un **starter funcional de diagnóstico**, no un producto comercial ni emisor de tarjetas.
+Proyecto web de fidelización digital para negocios de Coatepec. Nombre provisional. Versión de desarrollo con autenticación y permisos básicos; todavía no es un producto comercial ni emisor de tarjetas.
 
 ## Requisitos
 
@@ -29,7 +29,7 @@ docker compose ps
 npm run db:migrate
 ```
 
-La migración crea las diez tablas iniciales y lleva un registro de migraciones. No borres el volumen de datos para reiniciar un proyecto con información real.
+Las migraciones crean las diez tablas iniciales y la tabla de sesiones; se registra cada migración aplicada. No borres el volumen de datos para reiniciar un proyecto con información real.
 
 ## 3. Iniciar
 
@@ -41,7 +41,7 @@ npm run dev
 - API en desarrollo: http://localhost:3000/api/health/live
 - Estado de PostgreSQL desde la API: http://localhost:3000/api/health/ready
 
-La pantalla inicial consulta ambas rutas. Si aparece "No disponible" en PostgreSQL, confirma que Docker está iniciado, el contenedor está saludable y DATABASE_URL coincide con .env.
+La pantalla inicial permite registrar una cuenta de comerciante e iniciar sesión. El enlace «Estado del sistema» conserva el diagnóstico de conectividad.
 
 ## 4. Verificar
 
@@ -50,24 +50,35 @@ npm test
 npm run build
 ```
 
-Los tests HTTP de salud usan un comprobador de conexión simulado para validar estados 200/503, ausencia de errores privados y rutas 404. La prueba del esquema usa PGlite, un motor PostgreSQL embebido, para comprobar las tablas y restricciones. Las pruebas de conexión con PostgreSQL por TCP deberán completarse tras arrancar Docker.
+Los tests HTTP de salud usan un comprobador de conexión simulado para validar estados 200/503, ausencia de errores privados y rutas 404. La prueba del esquema usa PGlite, un motor PostgreSQL embebido, para comprobar las tablas y restricciones. La prueba de autenticación también usa PGlite y realiza solicitudes HTTP reales. Las pruebas de conexión con PostgreSQL por TCP deberán completarse tras arrancar Docker.
 
-## 5. Control de versiones
+## 5. Actualizar desde GitHub
+
+Detén el proceso de desarrollo con Ctrl+C. Conserva tu archivo .env y los datos de Docker.
 
 ```bash
-git init
-git add .
-git commit -m "chore: inicializar plataforma de fidelizacion"
+git pull origin main
+npm ci
+npm run db:migrate
+npm run dev
 ```
 
-Crear el repositorio remoto en GitHub será un paso posterior; no subas archivos .env ni certificados.
+Prueba de aceptación:
+1. Abre http://localhost:5173.
+2. Selecciona «Regístrate»; ingresa nombre, un correo de prueba y una contraseña de al menos 12 caracteres.
+3. Inicia sesión. Aparece tu cuenta y la sección de establecimientos (vacía hasta la fase 3.3).
+4. Recarga la página. La sesión debe mantenerse.
+5. Cierra sesión y comprueba que vuelve al formulario.
+6. Comprueba las rutas de salud desde «Estado del sistema».
+
+No utilices información real de clientes. No subas archivos .env, certificados ni claves.
 
 ## Alcance y próximos pasos
 
-1. Autenticación, cuentas administrativas y autorización multiempresa.
+1. Autenticación y permisos multiempresa básicos (implementados en desarrollo).
 2. Administración de establecimientos y prueba de 7 días.
 3. Clientes, programas de fidelidad, tarjetas y emisión de códigos.
 4. Asignación de sellos y canje en transacciones atómicas; historial y caducidad.
 5. Integrar Google Wallet y Apple Wallet, probar y desplegar.
 
-La carpeta `docs/` contiene decisiones. Para producción habrá que implementar permisos, aislamiento multiempresa, gestión de sesiones, validación, respaldo, TLS, manejo de secretos y pruebas funcionales completas. No usar esta versión con datos de clientes reales.
+La carpeta `docs/` contiene decisiones. Para producción faltan verificación de correo, recuperación de contraseña, límites distribuidos, administración segura de cuentas, respaldo, TLS, manejo de secretos y pruebas funcionales completas. Las futuras rutas comerciales deberán aplicar los controles de pertenencia y rol en el servidor. No usar esta versión con datos de clientes reales.

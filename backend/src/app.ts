@@ -1,13 +1,19 @@
 import express, { type ErrorRequestHandler } from 'express';
 import helmet from 'helmet';
+import { authRouters, type AuthOptions } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
-export function createApp(checkDatabase: () => Promise<void>) {
+export function createApp(checkDatabase: () => Promise<void>, authOptions?: AuthOptions) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(express.json({ limit: '32kb' }));
   app.use('/api/health', healthRouter(checkDatabase));
+  if (authOptions) {
+    const {auth,permissions} = authRouters(authOptions);
+    app.use('/api/auth',auth);
+    app.use('/api/businesses',permissions);
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Ruta no encontrada.' });

@@ -11,13 +11,13 @@
 - Cobro manual, no se procesan pagos en esta versión.
 
 ## Etapa actual
-Inicio del repositorio, diagnóstico de conectividad, Docker Compose para PostgreSQL y primera migración SQL. No hay autenticación de usuarios ni funciones de fidelización, emisión de pases ni paneles comerciales todavía.
+Inicio del repositorio, diagnóstico, Docker Compose, autenticación de comerciantes y control base de acceso por establecimiento. No hay funciones de fidelización, emisión de pases ni administración de establecimientos todavía.
 
 ## Decisiones técnicas propuestas
 - Monolito modular, API REST, una base de datos compartida.
 - Clientes separados por establecimiento; el mismo correo puede inscribirse en negocios distintos.
 - IDs UUID; códigos de tarjeta aleatorios que identifican pero no autorizan operaciones.
 - Un programa activo por establecimiento.
-- Tokens, sesiones, roles de empleados, controles de acceso multiempresa, verificación de correo, expiración efectiva, límites e idempotencia se implementarán y probarán antes de manejar datos reales.
+- Autenticación de comerciantes con contraseñas de al menos 12 caracteres, scrypt, sesiones opacas de 12 horas y autorización servidor por pertenencia y rol. No se autoasignan roles privilegiados. La verificación de correo, recuperación de contraseña, límites distribuidos, expiración de sellos e idempotencia efectiva quedan pendientes antes de manejar datos reales.
 - La membresía de Apple y la aprobación de Google se gestionarán cuando proceda.
 - La semántica exacta de caducidad, cambios de programa y recuperación de tarjeta se definirá antes de desarrollar sellos.
